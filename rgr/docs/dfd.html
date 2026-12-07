@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>DFD PyGoat</title>
+<style>
+  body { margin: 0; background: #fff; font-family: "DejaVu Sans", Arial, sans-serif; }
+  svg text { font-family: "DejaVu Sans", Arial, sans-serif; fill: #111; }
+  .ext { fill: #f3f4f6; stroke: #111; stroke-width: 2; }
+  .proc { fill: #e8f1fb; stroke: #1d4e89; stroke-width: 2.2; }
+  .store { fill: #fdf6e3; stroke: #8a6d1d; stroke-width: 2; }
+  .tb { fill: none; stroke: #c0392b; stroke-width: 2.4; stroke-dasharray: 12 7; }
+  .tbl { fill: #c0392b; font-size: 15px; font-weight: bold; }
+  .flow { stroke: #222; stroke-width: 1.8; fill: none; marker-end: url(#arr); }
+  .blocked { stroke: #999; stroke-dasharray: 6 5; }
+  .fl { font-size: 13.5px; fill: #222; }
+  .t { font-size: 16px; font-weight: bold; }
+  .s { font-size: 13.5px; }
+</style>
+</head>
+<body>
+<svg width="1600" height="980" viewBox="0 0 1600 980" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#222"/>
+    </marker>
+  </defs>
+
+  <rect class="ext" x="30" y="120" width="230" height="90"/>
+  <text class="t" x="145" y="158" text-anchor="middle">E1. Користувач</text>
+  <text class="s" x="145" y="182" text-anchor="middle">(браузер, автентифікований)</text>
+
+  <rect class="ext" x="30" y="420" width="230" height="90"/>
+  <text class="t" x="145" y="458" text-anchor="middle">E2. Сторонній сайт</text>
+  <text class="s" x="145" y="482" text-anchor="middle">(інше походження, origin)</text>
+
+  <rect class="ext" x="1330" y="820" width="240" height="90"/>
+  <text class="t" x="1450" y="858" text-anchor="middle">E3. Зовнішні HTTP-</text>
+  <text class="t" x="1450" y="880" text-anchor="middle">ресурси (Інтернет)</text>
+
+  <rect class="tb" x="300" y="60" width="1000" height="860" rx="14"/>
+  <text class="tbl" x="318" y="88">TB1: хост аудитора (лише 127.0.0.1:8000)</text>
+
+  <circle class="proc" cx="460" cy="230" r="85"/>
+  <text class="t" x="460" y="222" text-anchor="middle">P1. Зворотний</text>
+  <text class="t" x="460" y="244" text-anchor="middle">проксі nginx</text>
+
+  <rect class="tb" x="600" y="120" width="680" height="770" rx="14"/>
+  <text class="tbl" x="618" y="148">TB2: мережа Docker rgr_internal (internal: true)</text>
+
+  <rect class="tb" x="625" y="200" width="410" height="480" rx="12"/>
+  <text class="tbl" x="640" y="226">TB3: контейнер застосунку</text>
+
+  <circle class="proc" cx="830" cy="370" r="115"/>
+  <text class="t" x="830" y="335" text-anchor="middle">P2. PyGoat</text>
+  <text class="s" x="830" y="359" text-anchor="middle">Django + Gunicorn</text>
+  <text class="s" x="830" y="383" text-anchor="middle">P2.1 автентифікація</text>
+  <text class="s" x="830" y="403" text-anchor="middle">P2.2 SSRF-лаби</text>
+  <text class="s" x="830" y="423" text-anchor="middle">P2.3 CSRF-лаба (переказ)</text>
+
+  <path class="store" d="M650,520 h170 M650,580 h170"/>
+  <rect class="store" x="630" y="520" width="190" height="60" stroke-width="0"/>
+  <line x1="630" y1="520" x2="820" y2="520" stroke="#8a6d1d" stroke-width="2"/>
+  <line x1="630" y1="580" x2="820" y2="580" stroke="#8a6d1d" stroke-width="2"/>
+  <text class="t" x="725" y="545" text-anchor="middle">D1. SQLite</text>
+  <text class="s" x="725" y="566" text-anchor="middle">облікові записи, баланси</text>
+
+  <rect class="store" x="845" y="520" width="175" height="60" stroke-width="0"/>
+  <line x1="845" y1="520" x2="1020" y2="520" stroke="#8a6d1d" stroke-width="2"/>
+  <line x1="845" y1="580" x2="1020" y2="580" stroke="#8a6d1d" stroke-width="2"/>
+  <text class="t" x="932" y="545" text-anchor="middle">D2. Файлова система</text>
+  <text class="s" x="932" y="566" text-anchor="middle">код, settings, blogs</text>
+
+  <rect class="store" x="745" y="600" width="170" height="40" stroke-width="0"/>
+  <line x1="745" y1="600" x2="915" y2="600" stroke="#8a6d1d" stroke-width="2"/>
+  <line x1="745" y1="640" x2="915" y2="640" stroke="#8a6d1d" stroke-width="2"/>
+  <text class="t" x="830" y="626" text-anchor="middle">D3. app.log</text>
+
+  <rect class="tb" x="1060" y="420" width="200" height="230" rx="12"/>
+  <text class="tbl" x="1072" y="446">TB4: внутрішні сервіси</text>
+  <circle class="proc" cx="1160" cy="555" r="80"/>
+  <text class="t" x="1160" y="540" text-anchor="middle">P3. internal-svc</text>
+  <text class="s" x="1160" y="564" text-anchor="middle">metadata API,</text>
+  <text class="s" x="1160" y="584" text-anchor="middle">адмін-API</text>
+
+  <path class="flow" d="M260,165 L375,205"/>
+  <text class="fl" x="30" y="236">F1. HTTP: форми, cookie</text>
+  <text class="fl" x="30" y="253">sessionid, csrftoken, auth_cookiee</text>
+
+  <path class="flow" d="M545,240 L716,350"/>
+  <text class="fl" x="612" y="170">F2. проксійований запит</text>
+  <text class="fl" x="612" y="187">(Host, X-Forwarded-For)</text>
+
+  <path class="flow" d="M260,450 C300,420 330,330 400,295"/>
+  <text class="fl" x="30" y="536">F7. міжсайтовий запит,</text>
+  <text class="fl" x="30" y="553">ініційований у браузері E1</text>
+
+  <path class="flow" d="M770,470 L740,518"/>
+  <text class="fl" x="672" y="500">F3</text>
+
+  <path class="flow" d="M885,470 L915,518"/>
+  <text class="fl" x="912" y="500">F4</text>
+
+  <path class="flow" d="M830,486 L830,598"/>
+  <text class="fl" x="836" y="512">F8</text>
+
+  <path class="flow" d="M942,400 C1030,420 1080,450 1100,492"/>
+  <text class="fl" x="1045" y="392">F5. вихідний HTTP</text>
+  <text class="fl" x="1045" y="409">(SSRF)</text>
+
+  <path class="flow blocked" d="M935,330 H1290 V865 H1328"/>
+  <text class="fl" x="1308" y="600">F6. вихідний HTTP</text>
+  <text class="fl" x="1308" y="617">в Інтернет (на стенді</text><text class="fl" x="1308" y="634">заблоковано)</text>
+
+  <g transform="translate(30,640)">
+    <rect x="0" y="0" width="250" height="250" fill="#fff" stroke="#999"/>
+    <text class="t" x="12" y="26">Позначення</text>
+    <rect class="ext" x="12" y="42" width="44" height="26"/><text class="s" x="66" y="60">зовнішня сутність</text>
+    <circle class="proc" cx="34" cy="100" r="18"/><text class="s" x="66" y="105">процес</text>
+    <line x1="12" y1="135" x2="56" y2="135" stroke="#8a6d1d" stroke-width="2"/>
+    <line x1="12" y1="155" x2="56" y2="155" stroke="#8a6d1d" stroke-width="2"/>
+    <text class="s" x="66" y="150">сховище даних</text>
+    <path class="flow" d="M12,185 L56,185"/><text class="s" x="66" y="190">потік даних</text>
+    <line class="tb" x1="12" y1="220" x2="56" y2="220"/><text class="s" x="66" y="225">межа довіри</text>
+  </g>
+</svg>
+</body>
+</html>

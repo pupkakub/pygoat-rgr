@@ -1,0 +1,475 @@
+Run started:2026-11-26 11:19:16.766664
+
+Test results:
+>> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/blacklists/blacklist_imports.html#b404-import-subprocess
+   Location: challenge/views.py:5:0
+4	from django.views.decorators.csrf import csrf_exempt
+5	import subprocess
+6	from .utility import get_free_port
+
+--------------------------------------------------
+>> Issue: [B110:try_except_pass] Try, Except, Pass detected.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b110_try_except_pass.html
+   Location: challenge/views.py:75:8
+74	            user_chall_exists = True
+75	        except:
+76	            pass
+77	
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: challenge/views.py:85:18
+84	        command = f"docker run -d -p {port}:{chal.docker_port} {chal.docker_image}"
+85	        process = subprocess.Popen(command.split(" "), stdout=subprocess.PIPE)
+86	        output, error = process.communicate()
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: challenge/views.py:122:18
+121	        command = f"docker stop {user_chal.container_id}"
+122	        process = subprocess.Popen(command.split(" "), stdout=subprocess.PIPE)
+123	        output, error = process.communicate()
+
+--------------------------------------------------
+>> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/blacklists/blacklist_imports.html#b404-import-subprocess
+   Location: introduction/lab_code/test.py:19:0
+18	
+19	import subprocess
+20	
+
+--------------------------------------------------
+>> Issue: [B506:yaml_load] Use of unsafe yaml load. Allows instantiation of arbitrary objects. Consider yaml.safe_load().
+   Severity: Medium   Confidence: High
+   CWE: CWE-20 (https://cwe.mitre.org/data/definitions/20.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b506_yaml_load.html
+   Location: introduction/lab_code/test.py:24:7
+23	stream = open("/home/fox/test.yaml", "r")
+24	data = yaml.load(stream)
+25	
+
+--------------------------------------------------
+>> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/blacklists/blacklist_imports.html#b404-import-subprocess
+   Location: introduction/mitre.py:4:0
+3	import re
+4	import subprocess
+5	from hashlib import md5
+
+--------------------------------------------------
+>> Issue: [B324:hashlib] Use of weak MD5 hash for security. Consider usedforsecurity=False
+   Severity: High   Confidence: High
+   CWE: CWE-327 (https://cwe.mitre.org/data/definitions/327.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b324_hashlib.html
+   Location: introduction/mitre.py:182:19
+181	        username = request.POST.get("username")
+182	        password = md5(password.encode()).hexdigest()
+183	        User = CSRF_user_tbl.objects.filter(username=username, password=password)
+
+--------------------------------------------------
+>> Issue: [B307:blacklist] Use of possibly insecure function - consider using safer ast.literal_eval.
+   Severity: Medium   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/blacklists/blacklist_calls.html#b307-eval
+   Location: introduction/mitre.py:244:17
+243	        expression = request.POST.get("expression")
+244	        result = eval(expression)
+245	        return JsonResponse({"result": result})
+
+--------------------------------------------------
+>> Issue: [B602:subprocess_popen_with_shell_equals_true] subprocess call with shell=True identified, security issue.
+   Severity: High   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b602_subprocess_popen_with_shell_equals_true.html
+   Location: introduction/mitre.py:262:14
+261	    process = subprocess.Popen(
+262	        command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+263	    )
+264	    return process.communicate()
+265	
+
+--------------------------------------------------
+>> Issue: [B113:request_without_timeout] Call to requests without timeout
+   Severity: Medium   Confidence: Low
+   CWE: CWE-400 (https://cwe.mitre.org/data/definitions/400.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b113_request_without_timeout.html
+   Location: introduction/playground/A6/soln.py:9:19
+8	        url = f"https://pypi.org/pypi/{k[0]}/{k[1]}/json"
+9	        response = requests.get(url)
+10	        response.raise_for_status()
+
+--------------------------------------------------
+>> Issue: [B113:request_without_timeout] Call to requests without timeout
+   Severity: Medium   Confidence: Low
+   CWE: CWE-400 (https://cwe.mitre.org/data/definitions/400.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b113_request_without_timeout.html
+   Location: introduction/playground/A6/utility.py:9:19
+8	        url = f"https://pypi.org/pypi/{k[0]}/{k[1]}/json"
+9	        response = requests.get(url)
+10	        response.raise_for_status()
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'admin'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b105_hardcoded_password_string.html
+   Location: introduction/playground/A9/api.py:19:47
+18	        L.info(f"POST request with username {username} and password {password}")
+19	        if username == "admin" and password == "admin":
+20	            return JsonResponse(
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'admin'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b105_hardcoded_password_string.html
+   Location: introduction/playground/A9/archive.py:19:47
+18	        L.info(f"POST request with username {username} and password {password}")
+19	        if username == "admin" and password == "admin":
+20	            return JsonResponse(
+
+--------------------------------------------------
+>> Issue: [B403:blacklist] Consider possible security implications associated with pickle module.
+   Severity: Low   Confidence: High
+   CWE: CWE-502 (https://cwe.mitre.org/data/definitions/502.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/blacklists/blacklist_imports.html#b403-import-pickle
+   Location: introduction/views.py:8:0
+7	import os
+8	import pickle
+9	import random
+
+--------------------------------------------------
+>> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/blacklists/blacklist_imports.html#b404-import-subprocess
+   Location: introduction/views.py:12:0
+11	import string
+12	import subprocess
+13	import uuid
+
+--------------------------------------------------
+>> Issue: [B409:blacklist] Using START_ELEMENT to parse untrusted XML data is known to be vulnerable to XML attacks. Replace START_ELEMENT with the equivalent defusedxml package, or make sure defusedxml.defuse_stdlib() is called.
+   Severity: Low   Confidence: High
+   CWE: CWE-20 (https://cwe.mitre.org/data/definitions/20.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/blacklists/blacklist_imports.html#b409-import-xml-pulldom
+   Location: introduction/views.py:18:0
+17	from random import randint
+18	from xml.dom.pulldom import START_ELEMENT, parseString
+19	from xml.sax import make_parser
+
+--------------------------------------------------
+>> Issue: [B406:blacklist] Using make_parser to parse untrusted XML data is known to be vulnerable to XML attacks. Replace make_parser with the equivalent defusedxml package, or make sure defusedxml.defuse_stdlib() is called.
+   Severity: Low   Confidence: High
+   CWE: CWE-20 (https://cwe.mitre.org/data/definitions/20.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/blacklists/blacklist_imports.html#b406-import-xml-sax
+   Location: introduction/views.py:19:0
+18	from xml.dom.pulldom import START_ELEMENT, parseString
+19	from xml.sax import make_parser
+20	from xml.sax.handler import feature_external_ges
+
+--------------------------------------------------
+>> Issue: [B406:blacklist] Using feature_external_ges to parse untrusted XML data is known to be vulnerable to XML attacks. Replace feature_external_ges with the equivalent defusedxml package, or make sure defusedxml.defuse_stdlib() is called.
+   Severity: Low   Confidence: High
+   CWE: CWE-20 (https://cwe.mitre.org/data/definitions/20.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/blacklists/blacklist_imports.html#b406-import-xml-sax
+   Location: introduction/views.py:20:0
+19	from xml.sax import make_parser
+20	from xml.sax.handler import feature_external_ges
+21	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b608_hardcoded_sql_expressions.html
+   Location: introduction/views.py:191:20
+190	                sql_query = (
+191	                    "SELECT * FROM introduction_login WHERE user='"
+192	                    + name
+193	                    + "'AND password='"
+
+--------------------------------------------------
+>> Issue: [B301:blacklist] Pickle and modules that wrap it can be unsafe when used to deserialize untrusted data, possible security issue.
+   Severity: Medium   Confidence: High
+   CWE: CWE-502 (https://cwe.mitre.org/data/definitions/502.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/blacklists/blacklist_calls.html#b301-pickle
+   Location: introduction/views.py:258:20
+257	            token = base64.b64decode(token)
+258	            admin = pickle.loads(token)
+259	            if admin.admin == 1:
+
+--------------------------------------------------
+>> Issue: [B317:blacklist] Using xml.sax.make_parser to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.sax.make_parser with its defusedxml equivalent function or make sure defusedxml.defuse_stdlib() is called
+   Severity: Medium   Confidence: High
+   CWE: CWE-20 (https://cwe.mitre.org/data/definitions/20.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/blacklists/blacklist_calls.html#b313-b320-xml-bad-sax
+   Location: introduction/views.py:304:13
+303	
+304	    parser = make_parser()
+305	    parser.setFeature(feature_external_ges, True)
+
+--------------------------------------------------
+>> Issue: [B319:blacklist] Using xml.dom.pulldom.parseString to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.dom.pulldom.parseString with its defusedxml equivalent function or make sure defusedxml.defuse_stdlib() is called
+   Severity: Medium   Confidence: High
+   CWE: CWE-20 (https://cwe.mitre.org/data/definitions/20.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/blacklists/blacklist_calls.html#b313-b320-xml-bad-pulldom
+   Location: introduction/views.py:306:10
+305	    parser.setFeature(feature_external_ges, True)
+306	    doc = parseString(request.body.decode("utf-8"), parser=parser)
+307	    for event, node in doc:
+
+--------------------------------------------------
+>> Issue: [B602:subprocess_popen_with_shell_equals_true] subprocess call with shell=True identified, security issue.
+   Severity: High   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b602_subprocess_popen_with_shell_equals_true.html
+   Location: introduction/views.py:538:26
+537	                process = subprocess.Popen(
+538	                    command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+539	                )
+540	                stdout, stderr = process.communicate()
+541	                data = stdout.decode("utf-8")
+
+--------------------------------------------------
+>> Issue: [B307:blacklist] Use of possibly insecure function - consider using safer ast.literal_eval.
+   Severity: Medium   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/blacklists/blacklist_calls.html#b307-eval
+   Location: introduction/views.py:566:25
+565	            try:
+566	                output = eval(val)
+567	            except:
+
+--------------------------------------------------
+>> Issue: [B311:blacklist] Standard pseudo-random generators are not suitable for security/cryptographic purposes.
+   Severity: Low   Confidence: High
+   CWE: CWE-330 (https://cwe.mitre.org/data/definitions/330.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/blacklists/blacklist_calls.html#b311-random
+   Location: introduction/views.py:607:15
+606	        email = request.GET.get("email")
+607	        otpN = randint(100, 999)
+608	        if email and otpN:
+
+--------------------------------------------------
+>> Issue: [B506:yaml_load] Use of unsafe yaml load. Allows instantiation of arbitrary objects. Consider yaml.safe_load().
+   Severity: Medium   Confidence: High
+   CWE: CWE-20 (https://cwe.mitre.org/data/definitions/20.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b506_yaml_load.html
+   Location: introduction/views.py:692:27
+691	                try:
+692	                    data = yaml.load(file, yaml.Loader)
+693	
+
+--------------------------------------------------
+>> Issue: [B311:blacklist] Standard pseudo-random generators are not suitable for security/cryptographic purposes.
+   Severity: Low   Confidence: High
+   CWE: CWE-330 (https://cwe.mitre.org/data/definitions/330.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/blacklists/blacklist_calls.html#b311-random
+   Location: introduction/views.py:845:8
+844	    return "".join(
+845	        random.choices(string.ascii_uppercase + string.ascii_lowercase, k=10)
+846	    )
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'jacktheripper'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b105_hardcoded_password_string.html
+   Location: introduction/views.py:957:43
+956	        elif (
+957	            name == "jack" and password == "jacktheripper"
+958	        ):  # Will implement hashing here
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'jacktheripper'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b105_hardcoded_password_string.html
+   Location: introduction/views.py:1003:43
+1002	        elif (
+1003	            name == "jack" and password == "jacktheripper"
+1004	        ):  # Will implement hashing here
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'reaper'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b105_hardcoded_password_string.html
+   Location: introduction/views.py:1043:46
+1042	
+1043	        if username == "John" and password == "reaper":
+1044	            return render(
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'admin_pass'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b105_hardcoded_password_string.html
+   Location: introduction/views.py:1049:49
+1048	            )
+1049	        elif username == "admin" and password == "admin_pass":
+1050	            return render(
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b608_hardcoded_sql_expressions.html
+   Location: introduction/views.py:1091:16
+1090	            sql_query = (
+1091	                "SELECT * FROM introduction_sql_lab_table WHERE id='"
+1092	                + name
+1093	                + "'AND password='"
+
+--------------------------------------------------
+>> Issue: [B106:hardcoded_password_funcarg] Possible hardcoded password: '65079b006e85a7e798abecb99e47c154'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b106_hardcoded_password_funcarg.html
+   Location: introduction/views.py:1098:27
+1097	
+1098	            sql_instance = sql_lab_table(
+1099	                id="admin", password="65079b006e85a7e798abecb99e47c154"
+1100	            )
+1101	            sql_instance.save()
+
+--------------------------------------------------
+>> Issue: [B106:hardcoded_password_funcarg] Possible hardcoded password: 'jack'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b106_hardcoded_password_funcarg.html
+   Location: introduction/views.py:1102:27
+1101	            sql_instance.save()
+1102	            sql_instance = sql_lab_table(id="jack", password="jack")
+1103	            sql_instance.save()
+
+--------------------------------------------------
+>> Issue: [B106:hardcoded_password_funcarg] Possible hardcoded password: 'b4f945433ea4c369c12741f62a23ccc0'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b106_hardcoded_password_funcarg.html
+   Location: introduction/views.py:1104:27
+1103	            sql_instance.save()
+1104	            sql_instance = sql_lab_table(
+1105	                id="slinky", password="b4f945433ea4c369c12741f62a23ccc0"
+1106	            )
+1107	            sql_instance.save()
+
+--------------------------------------------------
+>> Issue: [B106:hardcoded_password_funcarg] Possible hardcoded password: 'f8d1ce191319ea8f4d1d26e65e130dd5'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b106_hardcoded_password_funcarg.html
+   Location: introduction/views.py:1108:27
+1107	            sql_instance.save()
+1108	            sql_instance = sql_lab_table(
+1109	                id="bloke", password="f8d1ce191319ea8f4d1d26e65e130dd5"
+1110	            )
+1111	            sql_instance.save()
+
+--------------------------------------------------
+>> Issue: [B113:request_without_timeout] Call to requests without timeout
+   Severity: Medium   Confidence: Low
+   CWE: CWE-400 (https://cwe.mitre.org/data/definitions/400.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b113_request_without_timeout.html
+   Location: introduction/views.py:1207:23
+1206	        try:
+1207	            response = requests.get(url)
+1208	            return render(
+
+--------------------------------------------------
+>> Issue: [B324:hashlib] Use of weak MD5 hash for security. Consider usedforsecurity=False
+   Severity: High   Confidence: High
+   CWE: CWE-327 (https://cwe.mitre.org/data/definitions/327.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b324_hashlib.html
+   Location: introduction/views.py:1327:27
+1326	            try:
+1327	                password = md5(password.encode()).hexdigest()
+1328	                user = CF_user.objects.filter(
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'P@$$w0rd'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b105_hardcoded_password_string.html
+   Location: introduction/views.py:1407:54
+1406	            try:
+1407	                if username == "User" and password == "P@$$w0rd":
+1408	                    expire = datetime.datetime.now() + datetime.timedelta(minutes=60)
+
+--------------------------------------------------
+>> Issue: [B110:try_except_pass] Try, Except, Pass detected.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b110_try_except_pass.html
+   Location: introduction/views.py:1588:8
+1587	                )
+1588	        except:
+1589	            pass
+1590	        return render(request, "Lab_2021/A7_auth_failure/lab3.html")
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'lr66%-a!$km5ed@n5ug!tya5bv!0(yqwa1tn!q%0%3m2nh%oml'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b105_hardcoded_password_string.html
+   Location: pygoat/settings.py:23:13
+22	# SECURITY WARNING: keep the secret key used in production secret!
+23	SECRET_KEY = "lr66%-a!$km5ed@n5ug!tya5bv!0(yqwa1tn!q%0%3m2nh%oml"
+24	
+
+--------------------------------------------------
+>> Issue: [B104:hardcoded_bind_all_interfaces] Possible binding to all interfaces.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-605 (https://cwe.mitre.org/data/definitions/605.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b104_hardcoded_bind_all_interfaces.html
+   Location: pygoat/settings.py:30:41
+29	
+30	ALLOWED_HOSTS = ["pygoat.herokuapp.com", "0.0.0.0", "127.0.0.1", "localhost"]
+31	
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'PYGOAT'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.7.10/plugins/b105_hardcoded_password_string.html
+   Location: pygoat/settings.py:176:20
+175	
+176	SECRET_COOKIE_KEY = "PYGOAT"
+177	CSRF_TRUSTED_ORIGINS = ["http://127.0.0.1:8000","http://0.0.0.0:8000","http://172.16.189.10"]
+
+--------------------------------------------------
+
+Code scanned:
+	Total lines of code: 2850
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 27
+		Medium: 13
+		High: 4
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 5
+		Medium: 14
+		High: 25
+Files skipped (0):

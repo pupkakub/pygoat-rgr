@@ -1,0 +1,102 @@
+Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+Found 23 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: allauth, crispy_bootstrap4, crispy_forms, google, messages, staticfiles
+  Apply all migrations: account, admin, auth, challenge, contenttypes, introduction, sessions, sites, socialaccount
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying account.0001_initial... OK
+  Applying account.0002_email_max_length... OK
+  Applying account.0003_alter_emailaddress_create_unique_verified_email... OK
+  Applying account.0004_alter_emailaddress_drop_unique_email... OK
+  Applying account.0005_emailaddress_idx_upper_email... OK
+  Applying account.0006_emailaddress_lower... OK
+  Applying account.0007_emailaddress_idx_email... OK
+  Applying account.0008_emailaddress_unique_primary_email_fixup... OK
+  Applying account.0009_emailaddress_unique_primary_email... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying challenge.0001_initial... OK
+  Applying challenge.0002_challenge_docker_port... OK
+  Applying challenge.0003_alter_challenge_docker_image_alter_challenge_id_and_more... OK
+  Applying introduction.0001_initial... OK
+  Applying introduction.0002_auto_20210414_1510... OK
+  Applying introduction.0003_password_user... OK
+  Applying introduction.0004_auto_20210415_1722... OK
+  Applying introduction.0005_auto_20210415_1748... OK
+  Applying introduction.0006_comments... OK
+  Applying introduction.0007_auto_20210418_0022... OK
+  Applying introduction.0008_otp... OK
+  Applying introduction.0009_auto_20210517_2047... OK
+  Applying introduction.0010_authlogin... OK
+  Applying introduction.0011_tickits... OK
+  Applying introduction.0012_alter_tickits_user... OK
+  Applying introduction.0013_alter_comments_id_alter_faang_id_alter_info_id_and_more... OK
+  Applying introduction.0014_sql_lab_table... OK
+  Applying introduction.0015_blogs... OK
+  Applying introduction.0016_alter_blogs_blog_id... OK
+  Applying introduction.0017_cf_user... OK
+  Applying introduction.0018_cf_user_password2... OK
+  Applying introduction.0019_af_admin... OK
+  Applying introduction.0020_af_session_id_alter_af_admin_lockout_cooldown... OK
+  Applying introduction.0021_csrf_user_tbl... OK
+  Applying sessions.0001_initial... OK
+  Applying sites.0001_initial... OK
+  Applying sites.0002_alter_domain_unique... OK
+  Applying socialaccount.0001_initial... OK
+  Applying socialaccount.0002_token_max_lengths... OK
+  Applying socialaccount.0003_extra_data_default_dict... OK
+  Applying socialaccount.0004_app_provider_id_settings... OK
+  Applying socialaccount.0005_socialtoken_nullable_app... OK
+  Applying socialaccount.0006_alter_socialaccount_extra_data...test_dashboard_form_uses_post_with_csrf_token (introduction.tests_security.CSRFTransferTests.test_dashboard_form_uses_post_with_csrf_token) ... /usr/local/lib/python3.11/site-packages/whitenoise/base.py:115: UserWarning: No directory at: /app/staticfiles/
+  warnings.warn(f"No directory at: {root}")
+ok
+test_lab_cookie_is_strict_and_httponly (introduction.tests_security.CSRFTransferTests.test_lab_cookie_is_strict_and_httponly) ... ok
+test_legitimate_post_transfer_works (introduction.tests_security.CSRFTransferTests.test_legitimate_post_transfer_works) ... ok
+test_transfer_post_without_csrf_token_is_rejected (introduction.tests_security.CSRFTransferTests.test_transfer_post_without_csrf_token_is_rejected) ... ok
+test_transfer_via_get_does_not_change_state (introduction.tests_security.CSRFTransferTests.test_transfer_via_get_does_not_change_state) ... ok
+test_signing_key_is_not_the_legacy_hardcoded_value (introduction.tests_security.JWTSecretTests.test_signing_key_is_not_the_legacy_hardcoded_value) ... ok
+test_token_signed_with_legacy_key_is_rejected (introduction.tests_security.JWTSecretTests.test_token_signed_with_legacy_key_is_rejected) ... /usr/local/lib/python3.11/site-packages/jwt/api_jwt.py:149: InsecureKeyLengthWarning: The HMAC key is 18 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
+  return self._jws.encode(
+ok
+test_transfer_with_legacy_key_token_does_not_change_state (introduction.tests_security.JWTSecretTests.test_transfer_with_legacy_key_token_does_not_change_state) ... ok
+test_unsigned_token_is_rejected (introduction.tests_security.JWTSecretTests.test_unsigned_token_is_rejected) ... ok
+test_known_blogs_are_still_served (introduction.tests_security.SSRFLab1FileReadTests.test_known_blogs_are_still_served) ... ok
+test_traversal_outside_blog_directory_is_blocked (introduction.tests_security.SSRFLab1FileReadTests.test_traversal_outside_blog_directory_is_blocked) ... ok
+test_allowlisted_host_resolving_to_private_ip_is_rejected (introduction.tests_security.SSRFLab2Tests.test_allowlisted_host_resolving_to_private_ip_is_rejected) ... ok
+test_allowlisted_url_is_fetched_without_redirects_and_with_timeout (introduction.tests_security.SSRFLab2Tests.test_allowlisted_url_is_fetched_without_redirects_and_with_timeout) ... ok
+test_fetched_content_is_html_escaped (introduction.tests_security.SSRFLab2Tests.test_fetched_content_is_html_escaped) ... ok
+test_host_outside_allowlist_is_rejected (introduction.tests_security.SSRFLab2Tests.test_host_outside_allowlist_is_rejected) ... ok
+test_internal_and_non_http_targets_are_never_requested (introduction.tests_security.SSRFLab2Tests.test_internal_and_non_http_targets_are_never_requested) ... ok
+test_direct_loopback_peer_is_allowed (introduction.tests_security.SSRFTargetIPTrustTests.test_direct_loopback_peer_is_allowed) ... ok
+test_forwarded_for_chain_is_ignored_for_untrusted_peer (introduction.tests_security.SSRFTargetIPTrustTests.test_forwarded_for_chain_is_ignored_for_untrusted_peer) ... ok
+test_spoofed_forwarded_for_header_is_ignored (introduction.tests_security.SSRFTargetIPTrustTests.test_spoofed_forwarded_for_header_is_ignored) ... ok
+test_debug_is_off_by_default (introduction.tests_security.SettingsHardeningTests.test_debug_is_off_by_default) ... ok
+test_secret_key_is_not_the_published_one (introduction.tests_security.SettingsHardeningTests.test_secret_key_is_not_the_published_one) ... ok
+test_settings_refuse_to_load_without_secret_key (introduction.tests_security.SettingsHardeningTests.test_settings_refuse_to_load_without_secret_key) ... ok
+test_settings_source_has_no_hardcoded_secret_key (introduction.tests_security.SettingsHardeningTests.test_settings_source_has_no_hardcoded_secret_key) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 9.727s
+
+OK
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+ OK
+System check identified no issues (0 silenced).

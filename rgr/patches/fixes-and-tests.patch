@@ -1,0 +1,805 @@
+diff --git a/Dockerfile b/Dockerfile
+index 99463dd..2e68ced 100644
+--- a/Dockerfile
++++ b/Dockerfile
+@@ -33,6 +33,12 @@ RUN pip install --no-cache-dir /wheels/*
+ 
+ COPY . /app/
+ 
++RUN DJANGO_SECRET_KEY=collectstatic-only python manage.py collectstatic --noinput >/dev/null \
++    && useradd --system --uid 10001 --home /app pygoat \
++    && chown -R pygoat:pygoat /app
++
++USER pygoat
++
+ EXPOSE 8000
+ 
+ CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers","6", "pygoat.wsgi"]
+\ No newline at end of file
+diff --git a/introduction/mitre.py b/introduction/mitre.py
+index d638f0f..2305c0f 100644
+--- a/introduction/mitre.py
++++ b/introduction/mitre.py
+@@ -5,9 +5,12 @@ import subprocess
+ from hashlib import md5
+ 
+ import jwt
++from django.conf import settings
++from django.db import transaction
+ from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
+ from django.shortcuts import redirect, render
+ from django.views.decorators.csrf import csrf_exempt
++from django.views.decorators.http import require_POST
+ 
+ from .models import CSRF_user_tbl
+ from .views import authentication_decorator
+@@ -172,68 +175,80 @@ def mitre_top25(request):
+         return render(request, "mitre/mitre_top25.html")
+ 
+ 
++CSRF_LAB_COOKIE = "auth_cookiee"
++CSRF_LAB_TOKEN_TTL = datetime.timedelta(seconds=300)
++
++
++def _csrf_lab_user(request):
++    token = request.COOKIES.get(CSRF_LAB_COOKIE)
++    if not token:
++        return None
++    try:
++        payload = jwt.decode(
++            token,
++            settings.CSRF_LAB_JWT_SECRET,
++            algorithms=["HS256"],
++            options={"require": ["exp", "iat", "username"]},
++        )
++    except jwt.PyJWTError:
++        return None
++    return CSRF_user_tbl.objects.filter(username=payload["username"]).first()
++
++
+ @authentication_decorator
+ def csrf_lab_login(request):
+     if request.method == "GET":
+         return render(request, "mitre/csrf_lab_login.html")
+     elif request.method == "POST":
+-        password = request.POST.get("password")
+-        username = request.POST.get("username")
++        password = request.POST.get("password", "")
++        username = request.POST.get("username", "")
+         password = md5(password.encode()).hexdigest()
+         User = CSRF_user_tbl.objects.filter(username=username, password=password)
+         if User:
+-            payload = {
+-                "username": username,
+-                "exp": datetime.datetime.now(timezone.utc)
+-                + datetime.timedelta(seconds=300),
+-                "iat": datetime.datetime.now(timezone.utc),
+-            }
+-            cookie = jwt.encode(payload, "csrf_vulneribility", algorithm="HS256")
++            now = datetime.datetime.now(timezone.utc)
++            payload = {"username": username, "exp": now + CSRF_LAB_TOKEN_TTL, "iat": now}
++            cookie = jwt.encode(payload, settings.CSRF_LAB_JWT_SECRET, algorithm="HS256")
+             response = redirect("/mitre/9/lab/transaction")
+-            response.set_cookie("auth_cookiee", cookie)
++            response.set_cookie(
++                CSRF_LAB_COOKIE,
++                cookie,
++                max_age=int(CSRF_LAB_TOKEN_TTL.total_seconds()),
++                httponly=True,
++                samesite="Strict",
++                secure=settings.SESSION_COOKIE_SECURE,
++            )
+             return response
+         else:
+             return redirect("/mitre/9/lab/login")
+ 
+ 
+ @authentication_decorator
+-@csrf_exempt
+ def csrf_transfer_monei(request):
+-    if request.method == "GET":
+-        try:
+-            cookie = request.COOKIES["auth_cookiee"]
+-            payload = jwt.decode(cookie, "csrf_vulneribility", algorithms=["HS256"])
+-            username = payload["username"]
+-            User = CSRF_user_tbl.objects.filter(username=username)
+-            if not User:
+-                redirect("/mitre/9/lab/login")
+-            return render(
+-                request, "mitre/csrf_dashboard.html", {"balance": User[0].balance}
+-            )
+-        except:
+-            return redirect("/mitre/9/lab/login")
++    if request.method != "GET":
++        return HttpResponse(status=405)
++    user = _csrf_lab_user(request)
++    if user is None:
++        return redirect("/mitre/9/lab/login")
++    return render(request, "mitre/csrf_dashboard.html", {"balance": user.balance})
+ 
+ 
++@authentication_decorator
++@require_POST
+ def csrf_transfer_monei_api(request, recipent, amount):
+-    if request.method == "GET":
+-        cookie = request.COOKIES["auth_cookiee"]
+-        payload = jwt.decode(cookie, "csrf_vulneribility", algorithms=["HS256"])
+-        username = payload["username"]
+-        User = CSRF_user_tbl.objects.filter(username=username)
+-        if not User:
+-            return redirect("/mitre/9/lab/login")
+-        if int(amount) > 0:
+-            if int(amount) <= User[0].balance:
+-                recipent = CSRF_user_tbl.objects.filter(username=recipent)
+-                if recipent:
+-                    recipent = recipent[0]
+-                    recipent.balance = recipent.balance + int(amount)
+-                    recipent.save()
+-                    User[0].balance = User[0].balance - int(amount)
+-                    User[0].save()
+-        return redirect("/mitre/9/lab/transaction")
+-    else:
+-        return redirect("/mitre/9/lab/transaction")
++    user = _csrf_lab_user(request)
++    if user is None:
++        return redirect("/mitre/9/lab/login")
++    amount = int(amount)
++    if amount > 0 and recipent != user.username:
++        with transaction.atomic():
++            sender = CSRF_user_tbl.objects.select_for_update().get(pk=user.pk)
++            target = CSRF_user_tbl.objects.select_for_update().filter(username=recipent).first()
++            if target is not None and amount <= sender.balance:
++                sender.balance -= amount
++                target.balance += amount
++                sender.save(update_fields=["balance"])
++                target.save(update_fields=["balance"])
++    return redirect("/mitre/9/lab/transaction")
+ 
+ 
+ # @authentication_decorator
+diff --git a/introduction/security.py b/introduction/security.py
+new file mode 100644
+index 0000000..75277ab
+--- /dev/null
++++ b/introduction/security.py
+@@ -0,0 +1,76 @@
++import ipaddress
++import os
++import socket
++from urllib.parse import urlsplit
++
++from django.conf import settings
++
++ALLOWED_URL_SCHEMES = {"http", "https"}
++OUTBOUND_TIMEOUT_SECONDS = 5
++OUTBOUND_MAX_BYTES = 64 * 1024
++
++SSRF_BLOG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates", "Lab", "ssrf", "blogs")
++SSRF_BLOGS = {
++    f"templates/Lab/ssrf/blogs/blog{n}.txt": f"blog{n}.txt" for n in range(1, 5)
++}
++
++
++class UnsafeURLError(ValueError):
++    pass
++
++
++def _is_public_address(address):
++    ip = ipaddress.ip_address(address)
++    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
++        ip = ip.ipv4_mapped
++    return ip.is_global and not ip.is_multicast
++
++
++def validate_outbound_url(raw_url):
++    try:
++        parts = urlsplit((raw_url or "").strip())
++        port = parts.port
++    except ValueError as exc:
++        raise UnsafeURLError("malformed URL") from exc
++    if parts.scheme.lower() not in ALLOWED_URL_SCHEMES:
++        raise UnsafeURLError("scheme is not allowed")
++    if parts.username is not None or parts.password is not None:
++        raise UnsafeURLError("credentials in URL are not allowed")
++    host = (parts.hostname or "").rstrip(".").lower()
++    if not host:
++        raise UnsafeURLError("host is missing")
++    allowed = {h.lower() for h in getattr(settings, "SSRF_ALLOWED_HOSTS", [])}
++    if host not in allowed:
++        raise UnsafeURLError("host is not in the allowlist")
++    try:
++        infos = socket.getaddrinfo(host, port or (443 if parts.scheme == "https" else 80), proto=socket.IPPROTO_TCP)
++    except socket.gaierror as exc:
++        raise UnsafeURLError("host cannot be resolved") from exc
++    addresses = {info[4][0] for info in infos}
++    if not addresses or not all(_is_public_address(a) for a in addresses):
++        raise UnsafeURLError("host resolves to a non-public address")
++    return parts.geturl()
++
++
++def read_ssrf_blog(name):
++    filename = SSRF_BLOGS.get(name)
++    if filename is None:
++        return None
++    path = os.path.realpath(os.path.join(SSRF_BLOG_DIR, filename))
++    if os.path.commonpath([path, os.path.realpath(SSRF_BLOG_DIR)]) != os.path.realpath(SSRF_BLOG_DIR):
++        return None
++    with open(path, "r", encoding="utf-8") as handle:
++        return handle.read()
++
++
++def client_ip(request):
++    remote = request.META.get("REMOTE_ADDR", "")
++    trusted = set(getattr(settings, "TRUSTED_PROXIES", []))
++    if remote not in trusted:
++        return remote
++    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
++    chain = [hop.strip() for hop in forwarded.split(",") if hop.strip()]
++    for hop in reversed(chain):
++        if hop not in trusted:
++            return hop
++    return remote
+diff --git a/introduction/templates/Lab/ssrf/ssrf_lab2.html b/introduction/templates/Lab/ssrf/ssrf_lab2.html
+index 5245899..9459ab7 100644
+--- a/introduction/templates/Lab/ssrf/ssrf_lab2.html
++++ b/introduction/templates/Lab/ssrf/ssrf_lab2.html
+@@ -20,7 +20,7 @@
+     </form>
+     
+     {% if response %}
+-        <div style="width:70%;overflow:scroll;background-color:#000">{{response | safe}}<div>
++        <div style="width:70%;overflow:scroll;background-color:#000"><pre style="color:#0f0;white-space:pre-wrap">{{ response }}</pre></div>
+     {% endif %}
+ </div>
+ 
+diff --git a/introduction/templates/introduction/base.html b/introduction/templates/introduction/base.html
+index 92b088d..a00c3e1 100644
+--- a/introduction/templates/introduction/base.html
++++ b/introduction/templates/introduction/base.html
+@@ -755,9 +755,10 @@
+                   </button>
+                 </li>
+                 <li class="nav-item">
+-                  <a class="nav-link" href='{% url "logout" %}?next=/'
+-                    >Logout</a
+-                  >
++                  <form method="post" action='{% url "logout" %}?next=/' style="display:inline">
++                    {% csrf_token %}
++                    <button type="submit" class="nav-link btn btn-link" style="border:none">Logout</button>
++                  </form>
+                 </li>
+ 
+                 {% else %}
+diff --git a/introduction/templates/mitre/csrf_dashboard.html b/introduction/templates/mitre/csrf_dashboard.html
+index 584aa4e..7594b9c 100644
+--- a/introduction/templates/mitre/csrf_dashboard.html
++++ b/introduction/templates/mitre/csrf_dashboard.html
+@@ -10,21 +10,19 @@
+ <div class="jumbotron">
+     <h4 style="text-align:center"> Money transfer </h4>
+     <div class="login" style="display: flex;justify-content: center;flex-direction: row;}">
+-        <div class="box">
+-            
+-            <input id="input1" type="text" name="recipient" placeholder="recipient"><br>
+-            <input id="input2" type="integer" name="amount" placeholder="Amount"><br>
+-            <button style="margin-top:20px" class="btn btn-info" onclick="handleSubmit()"> Transfer </button>
+-        </div>
++        <form class="box" id="transfer-form" method="post">
++            {% csrf_token %}
++            <input id="input1" type="text" name="recipient" placeholder="recipient" required><br>
++            <input id="input2" type="number" name="amount" placeholder="Amount" min="1" required><br>
++            <button style="margin-top:20px" class="btn btn-info" type="submit"> Transfer </button>
++        </form>
+     </div>
+     <script>
+-        function handleSubmit(){
+-            var recipent = document.getElementById('input1').value
+-            var amount = document.getElementById('input2').value
+-            var url = "/mitre/9/lab/api/"+recipent+"/"+amount 
+-            console.log(url)
+-            window.location.href = url
+-        }
++        document.getElementById('transfer-form').addEventListener('submit', function (event) {
++            var recipient = encodeURIComponent(document.getElementById('input1').value);
++            var amount = parseInt(document.getElementById('input2').value, 10);
++            this.action = "/mitre/9/lab/api/" + recipient + "/" + amount;
++        });
+     </script>
+ </div>
+ 
+diff --git a/introduction/tests_security.py b/introduction/tests_security.py
+new file mode 100644
+index 0000000..54ed129
+--- /dev/null
++++ b/introduction/tests_security.py
+@@ -0,0 +1,261 @@
++import datetime
++import hashlib
++import os
++import subprocess
++import sys
++from datetime import timezone
++from hashlib import md5
++from pathlib import Path
++from unittest import mock
++
++import jwt
++from django.conf import settings
++from django.contrib.auth.models import User
++from django.test import Client, TestCase, override_settings
++
++from introduction.models import CSRF_user_tbl
++
++BASE_DIR = Path(__file__).resolve().parent.parent
++LEGACY_JWT_KEY = "csrf_vulneribility"
++OLD_SETTINGS_DIGEST = "4889ad31efca8ce85b2636cb23f3de6b3262835c84bbb643ba224c2e057a45ba"
++PUBLIC_ADDRINFO = [(2, 1, 6, "", ("93.184.215.14", 443))]
++
++
++def fake_response(body=b"ok", status=200):
++    response = mock.MagicMock()
++    response.status_code = status
++    response.content = body
++    response.headers = {"Content-Type": "text/plain"}
++    response.is_redirect = False
++    return response
++
++
++class AuthenticatedTestCase(TestCase):
++    def setUp(self):
++        self.user = User.objects.create_user("auditor", "auditor@rgr.test", "Rgr-Audit-2026!")
++        self.client.force_login(self.user)
++
++
++class SSRFLab2Tests(AuthenticatedTestCase):
++    blocked_urls = [
++        "http://127.0.0.1:8000/ssrf_target",
++        "http://localhost:8000/",
++        "http://[::1]:8000/",
++        "http://0.0.0.0:8000/",
++        "http://2130706433/",
++        "http://169.254.169.254/latest/meta-data/",
++        "http://10.0.0.5/",
++        "http://172.18.0.2:8080/",
++        "http://192.168.1.1/",
++        "http://internal-svc:8080/latest/meta-data/",
++        "http://metadata.internal:8080/",
++        "file:///etc/passwd",
++        "gopher://127.0.0.1:6379/_INFO",
++        "ftp://example.com/",
++        "http://user@127.0.0.1/",
++        "not a url",
++    ]
++
++    @override_settings(SSRF_ALLOWED_HOSTS=["example.com"])
++    def test_internal_and_non_http_targets_are_never_requested(self):
++        for url in self.blocked_urls:
++            with self.subTest(url=url), mock.patch("requests.get", return_value=fake_response()) as get:
++                response = self.client.post("/ssrf_lab2", {"url": url})
++                self.assertEqual(response.status_code, 200)
++                get.assert_not_called()
++
++    @override_settings(SSRF_ALLOWED_HOSTS=["example.com"])
++    def test_host_outside_allowlist_is_rejected(self):
++        with mock.patch("socket.getaddrinfo", return_value=PUBLIC_ADDRINFO), mock.patch(
++            "requests.get", return_value=fake_response()
++        ) as get:
++            self.client.post("/ssrf_lab2", {"url": "https://attacker.example.net/"})
++            get.assert_not_called()
++
++    @override_settings(SSRF_ALLOWED_HOSTS=["example.com"])
++    def test_allowlisted_host_resolving_to_private_ip_is_rejected(self):
++        private = [(2, 1, 6, "", ("10.0.0.7", 443))]
++        with mock.patch("socket.getaddrinfo", return_value=private), mock.patch(
++            "requests.get", return_value=fake_response()
++        ) as get:
++            self.client.post("/ssrf_lab2", {"url": "https://example.com/"})
++            get.assert_not_called()
++
++    @override_settings(SSRF_ALLOWED_HOSTS=["example.com"])
++    def test_allowlisted_url_is_fetched_without_redirects_and_with_timeout(self):
++        with mock.patch("socket.getaddrinfo", return_value=PUBLIC_ADDRINFO), mock.patch(
++            "requests.get", return_value=fake_response(b"hello")
++        ) as get:
++            response = self.client.post("/ssrf_lab2", {"url": "https://example.com/page"})
++            get.assert_called_once()
++            kwargs = get.call_args.kwargs
++            self.assertIs(kwargs.get("allow_redirects"), False)
++            self.assertTrue(0 < kwargs.get("timeout", 0) <= 10)
++            self.assertContains(response, "hello")
++
++    @override_settings(SSRF_ALLOWED_HOSTS=["example.com"])
++    def test_fetched_content_is_html_escaped(self):
++        payload = b"<script>alert(1)</script>"
++        with mock.patch("socket.getaddrinfo", return_value=PUBLIC_ADDRINFO), mock.patch(
++            "requests.get", return_value=fake_response(payload)
++        ):
++            response = self.client.post("/ssrf_lab2", {"url": "https://example.com/x"})
++            self.assertNotContains(response, payload.decode())
++            self.assertContains(response, "&lt;script&gt;alert(1)&lt;/script&gt;")
++
++
++class SSRFLab1FileReadTests(AuthenticatedTestCase):
++    def test_traversal_outside_blog_directory_is_blocked(self):
++        for value in [
++            "../pygoat/settings.py",
++            "templates/Lab/ssrf/blogs/../../../../../pygoat/settings.py",
++            "/etc/passwd",
++            "../../../../../../etc/passwd",
++            "templates/Lab/ssrf/secret.txt",
++            "views.py",
++        ]:
++            with self.subTest(value=value):
++                response = self.client.post("/ssrf_lab", {"blog": value})
++                body = response.content.decode()
++                self.assertNotIn("SECRET_KEY", body)
++                self.assertNotIn("root:x:0:0", body)
++                self.assertNotIn("def authentication_decorator", body)
++                self.assertEqual(response.context["blog"], "No blog found")
++
++    def test_known_blogs_are_still_served(self):
++        blog_dir = BASE_DIR / "introduction" / "templates" / "Lab" / "ssrf" / "blogs"
++        for n in range(1, 5):
++            with self.subTest(blog=n):
++                expected = (blog_dir / f"blog{n}.txt").read_text().strip().splitlines()[0]
++                response = self.client.post("/ssrf_lab", {"blog": f"templates/Lab/ssrf/blogs/blog{n}.txt"})
++                self.assertContains(response, expected)
++
++
++class CSRFTransferTests(AuthenticatedTestCase):
++    def setUp(self):
++        super().setUp()
++        for name, balance in [("alice", 1000), ("mallory", 0)]:
++            CSRF_user_tbl.objects.create(
++                username=name, password=md5(f"{name}-rgr-pass".encode()).hexdigest(), balance=balance
++            )
++
++    def lab_login(self, client):
++        return client.post("/mitre/9/lab/login", {"username": "alice", "password": "alice-rgr-pass"})
++
++    def balances(self):
++        return {u.username: u.balance for u in CSRF_user_tbl.objects.all()}
++
++    def test_lab_cookie_is_strict_and_httponly(self):
++        response = self.lab_login(self.client)
++        cookie = response.cookies["auth_cookiee"]
++        self.assertEqual(cookie["samesite"], "Strict")
++        self.assertTrue(cookie["httponly"])
++
++    def test_transfer_via_get_does_not_change_state(self):
++        self.lab_login(self.client)
++        response = self.client.get("/mitre/9/lab/api/mallory/100")
++        self.assertEqual(response.status_code, 405)
++        self.assertEqual(self.balances(), {"alice": 1000, "mallory": 0})
++
++    def test_transfer_post_without_csrf_token_is_rejected(self):
++        strict = Client(enforce_csrf_checks=True)
++        strict.force_login(self.user)
++        self.lab_login(self.client)
++        strict.cookies["auth_cookiee"] = self.client.cookies["auth_cookiee"].value
++        response = strict.post("/mitre/9/lab/api/mallory/100")
++        self.assertEqual(response.status_code, 403)
++        self.assertEqual(self.balances(), {"alice": 1000, "mallory": 0})
++
++    def test_legitimate_post_transfer_works(self):
++        self.lab_login(self.client)
++        response = self.client.post("/mitre/9/lab/api/mallory/100")
++        self.assertEqual(response.status_code, 302)
++        self.assertEqual(self.balances(), {"alice": 900, "mallory": 100})
++
++    def test_dashboard_form_uses_post_with_csrf_token(self):
++        self.lab_login(self.client)
++        response = self.client.get("/mitre/9/lab/transaction")
++        self.assertContains(response, 'method="post"')
++        self.assertContains(response, "csrfmiddlewaretoken")
++
++
++class JWTSecretTests(AuthenticatedTestCase):
++    def setUp(self):
++        super().setUp()
++        CSRF_user_tbl.objects.create(username="alice", password="x", balance=1000)
++        CSRF_user_tbl.objects.create(username="mallory", password="y", balance=0)
++
++    def token(self, key, **extra):
++        now = datetime.datetime.now(timezone.utc)
++        payload = {"username": "alice", "iat": now, "exp": now + datetime.timedelta(minutes=5)}
++        payload.update(extra)
++        return jwt.encode(payload, key, algorithm="HS256")
++
++    def test_signing_key_is_not_the_legacy_hardcoded_value(self):
++        key = getattr(settings, "CSRF_LAB_JWT_SECRET", LEGACY_JWT_KEY)
++        self.assertNotEqual(key, LEGACY_JWT_KEY)
++        self.assertGreaterEqual(len(key), 32)
++
++    def test_token_signed_with_legacy_key_is_rejected(self):
++        self.client.cookies["auth_cookiee"] = self.token(LEGACY_JWT_KEY)
++        response = self.client.get("/mitre/9/lab/transaction")
++        self.assertEqual(response.status_code, 302)
++        self.assertNotContains(response, "1000", status_code=302)
++
++    def test_transfer_with_legacy_key_token_does_not_change_state(self):
++        self.client.cookies["auth_cookiee"] = self.token(LEGACY_JWT_KEY)
++        self.client.post("/mitre/9/lab/api/mallory/100")
++        self.client.get("/mitre/9/lab/api/mallory/100")
++        self.assertEqual(CSRF_user_tbl.objects.get(username="alice").balance, 1000)
++
++    def test_unsigned_token_is_rejected(self):
++        self.client.cookies["auth_cookiee"] = jwt.encode({"username": "alice"}, None, algorithm="none")
++        response = self.client.get("/mitre/9/lab/transaction")
++        self.assertEqual(response.status_code, 302)
++
++
++class SSRFTargetIPTrustTests(TestCase):
++    def test_spoofed_forwarded_for_header_is_ignored(self):
++        response = self.client.get(
++            "/ssrf_target", HTTP_X_FORWARDED_FOR="127.0.0.1", REMOTE_ADDR="203.0.113.7"
++        )
++        self.assertTrue(response.context.get("access_denied", False))
++
++    def test_forwarded_for_chain_is_ignored_for_untrusted_peer(self):
++        response = self.client.get(
++            "/ssrf_target", HTTP_X_FORWARDED_FOR="127.0.0.1, 203.0.113.7", REMOTE_ADDR="198.51.100.4"
++        )
++        self.assertTrue(response.context.get("access_denied", False))
++
++    def test_direct_loopback_peer_is_allowed(self):
++        response = self.client.get("/ssrf_target", REMOTE_ADDR="127.0.0.1")
++        self.assertFalse(response.context.get("access_denied", False))
++
++
++class SettingsHardeningTests(TestCase):
++    def run_settings(self, env, expr):
++        clean = {k: v for k, v in os.environ.items() if not k.startswith("DJANGO_")}
++        clean.update(env)
++        code = f"import pygoat.settings as s; print({expr})"
++        return subprocess.run(
++            [sys.executable, "-c", code], cwd=str(BASE_DIR), env=clean, capture_output=True, text=True
++        )
++
++    def test_secret_key_is_not_the_published_one(self):
++        digest = hashlib.sha256(settings.SECRET_KEY.encode()).hexdigest()
++        self.assertNotEqual(digest, OLD_SETTINGS_DIGEST)
++
++    def test_settings_refuse_to_load_without_secret_key(self):
++        result = self.run_settings({}, "s.SECRET_KEY")
++        self.assertNotEqual(result.returncode, 0)
++
++    def test_debug_is_off_by_default(self):
++        result = self.run_settings({"DJANGO_SECRET_KEY": "x" * 50}, "s.DEBUG")
++        self.assertEqual(result.returncode, 0, result.stderr)
++        self.assertEqual(result.stdout.strip(), "False")
++
++    def test_settings_source_has_no_hardcoded_secret_key(self):
++        source = (BASE_DIR / "pygoat" / "settings.py").read_text()
++        for line in source.splitlines():
++            if line.startswith("SECRET_KEY"):
++                self.assertIn("environ", line)
+diff --git a/introduction/views.py b/introduction/views.py
+index c04a63d..3f32233 100644
+--- a/introduction/views.py
++++ b/introduction/views.py
+@@ -51,6 +51,14 @@ from .models import (
+     tickits,
+ )
+ from .utility import customHash, filter_blog
++from .security import (
++    OUTBOUND_MAX_BYTES,
++    OUTBOUND_TIMEOUT_SECONDS,
++    UnsafeURLError,
++    client_ip,
++    read_ssrf_blog,
++    validate_outbound_url,
++)
+ 
+ # *****************************************Lab Requirements****************************************************#
+ 
+@@ -805,23 +813,13 @@ logging.basicConfig(level=logging.DEBUG, filename="app.log")
+ def a10_lab2(request):
+     now = datetime.datetime.now()
+     if request.method == "GET":
+-        x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
+-
+-        if x_forwarded_for:
+-            ip = x_forwarded_for.split(",")[0]
+-        else:
+-            ip = request.META.get("REMOTE_ADDR")
++        ip = client_ip(request)
+         logging.info(f"{now}:{ip}")
+         return render(request, "Lab/A10/a10_lab2.html")
+     else:
+         user = request.POST.get("name")
+         password = request.POST.get("pass")
+-        x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
+-
+-        if x_forwarded_for:
+-            ip = x_forwarded_for.split(",")[0]
+-        else:
+-            ip = request.META.get("REMOTE_ADDR")
++        ip = client_ip(request)
+ 
+         if login.objects.filter(user=user, password=password):
+             if ip != "127.0.0.1":
+@@ -1160,17 +1158,12 @@ def ssrf_lab(request):
+                 request, "Lab/ssrf/ssrf_lab.html", {"blog": "Read Blog About SSRF"}
+             )
+         else:
+-            file = request.POST["blog"]
+-            try:
+-                dirname = os.path.dirname(__file__)
+-                filename = os.path.join(dirname, file)
+-                file = open(filename, "r")
+-                data = file.read()
+-                return render(request, "Lab/ssrf/ssrf_lab.html", {"blog": data})
+-            except:
++            data = read_ssrf_blog(request.POST.get("blog", ""))
++            if data is None:
+                 return render(
+                     request, "Lab/ssrf/ssrf_lab.html", {"blog": "No blog found"}
+                 )
++            return render(request, "Lab/ssrf/ssrf_lab.html", {"blog": data})
+     else:
+         return redirect("login")
+ 
+@@ -1183,12 +1176,7 @@ def ssrf_discussion(request):
+ 
+ 
+ def ssrf_target(request):
+-    x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
+-
+-    if x_forwarded_for:
+-        ip = x_forwarded_for.split(",")[0]
+-    else:
+-        ip = request.META.get("REMOTE_ADDR")
++    ip = client_ip(request)
+ 
+     if ip == "127.0.0.1":
+         return render(request, "Lab/ssrf/ssrf_target.html")
+@@ -1202,16 +1190,20 @@ def ssrf_lab2(request):
+         return render(request, "Lab/ssrf/ssrf_lab2.html")
+ 
+     elif request.method == "POST":
+-        url = request.POST["url"]
+         try:
+-            response = requests.get(url)
++            url = validate_outbound_url(request.POST.get("url", ""))
++        except UnsafeURLError as exc:
+             return render(
+-                request,
+-                "Lab/ssrf/ssrf_lab2.html",
+-                {"response": response.content.decode()},
++                request, "Lab/ssrf/ssrf_lab2.html", {"error": f"URL rejected: {exc}"}
+             )
+-        except:
+-            return render(request, "Lab/ssrf/ssrf_lab2.html", {"error": "Invalid URL"})
++        try:
++            response = requests.get(
++                url, timeout=OUTBOUND_TIMEOUT_SECONDS, allow_redirects=False
++            )
++        except requests.RequestException:
++            return render(request, "Lab/ssrf/ssrf_lab2.html", {"error": "Request failed"})
++        body = response.content[:OUTBOUND_MAX_BYTES].decode("utf-8", errors="replace")
++        return render(request, "Lab/ssrf/ssrf_lab2.html", {"response": body})
+ 
+ 
+ # --------------------------------------- Server-side template injection --------------------------------------#
+diff --git a/pygoat/settings.py b/pygoat/settings.py
+index 76c0024..3995af1 100644
+--- a/pygoat/settings.py
++++ b/pygoat/settings.py
+@@ -10,6 +10,8 @@ For the full list of settings and their values, see
+ https://docs.djangoproject.com/en/3.0/ref/settings/
+ """
+ 
++import hashlib
++import hmac
+ import os
+ 
+ # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
+@@ -20,14 +22,14 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ # See https://docs.djangoproject.com/en/3.0/howto/deployment/checklist/
+ 
+ # SECURITY WARNING: keep the secret key used in production secret!
+-SECRET_KEY = "lr66%-a!$km5ed@n5ug!tya5bv!0(yqwa1tn!q%0%3m2nh%oml"
++SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
+ 
+ SENSITIVE_DATA = "FLAGTHATNEEDSTOBEFOUND"
+ 
+ # SECURITY WARNING: don't run with debug turned on in production!
+-DEBUG = True
++DEBUG = os.environ.get("DJANGO_DEBUG", "false").lower() == "true"
+ 
+-ALLOWED_HOSTS = ["pygoat.herokuapp.com", "0.0.0.0", "127.0.0.1", "localhost"]
++ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
+ 
+ 
+ # Application definition
+@@ -59,6 +61,7 @@ MIDDLEWARE = [
+     "django.contrib.auth.middleware.AuthenticationMiddleware",
+     "django.contrib.messages.middleware.MessageMiddleware",
+     "django.middleware.clickjacking.XFrameOptionsMiddleware",
++    "allauth.account.middleware.AccountMiddleware",
+ ]
+ 
+ ROOT_URLCONF = "pygoat.urls"
+@@ -174,7 +177,21 @@ SOCIALACCOUNT_PROVIDERS = {
+ }
+ 
+ SECRET_COOKIE_KEY = "PYGOAT"
+-CSRF_TRUSTED_ORIGINS = ["http://127.0.0.1:8000","http://0.0.0.0:8000","http://172.16.189.10"]
++CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000").split(",") if o]
++
++SESSION_COOKIE_HTTPONLY = True
++SESSION_COOKIE_SAMESITE = "Lax"
++SESSION_COOKIE_SECURE = os.environ.get("DJANGO_SECURE_COOKIES", "false").lower() == "true"
++CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
++SECURE_CONTENT_TYPE_NOSNIFF = True
++X_FRAME_OPTIONS = "DENY"
++
++CSRF_LAB_JWT_SECRET = os.environ.get("CSRF_LAB_JWT_SECRET") or hmac.new(
++    SECRET_KEY.encode(), b"csrf-lab-jwt", hashlib.sha256
++).hexdigest()
++
++SSRF_ALLOWED_HOSTS = [h.strip().lower() for h in os.environ.get("SSRF_ALLOWED_HOSTS", "example.com,pypi.org").split(",") if h.strip()]
++TRUSTED_PROXIES = [p.strip() for p in os.environ.get("TRUSTED_PROXIES", "").split(",") if p.strip()]
+ 
+ TRAEFIK_URLS = [
+     'http://localhost:8080/api/http/routers',     
+diff --git a/requirements.txt b/requirements.txt
+index f8b2656..42cb57c 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -1,35 +1,35 @@
+ argon2-cffi==21.3.0
+ argon2-cffi-bindings==21.2.0
+-asgiref==3.6.0
+-black==26.1.0
+-certifi==2022.12.7
++asgiref==3.13.0
++black==26.10.1
++certifi==2026.11.20
+ cffi==2.0.0
+ charset-normalizer==3.0.1
+-cryptography==39.0.1
+-crispy-bootstrap4==2022.1
++cryptography==50.0.2
++crispy-bootstrap4==2026.2
+ defusedxml==0.7.1
+ dj-database-url==0.5.0
+-Django==4.2
+-django-allauth==0.52.0
+-django-crispy-forms==2.3
++Django==5.2.19
++django-allauth==65.23.0
++django-crispy-forms==2.7
+ gunicorn==23.0.0
+-idna==3.4
++idna==3.20
+ mccabe==0.6.1
+-oauthlib==3.2.2
+-Pillow==12.1.0
++oauthlib==4.0.1
++Pillow==13.0.0
+ pre_commit==4.5.1
+ pycodestyle==2.7.0
+ pycparser==2.21
+ pyflakes==2.3.1
+-PyJWT==2.4.0
++PyJWT==2.15.1
+ python3-openid==3.2.0
+ pytz==2020.1
+-PyYAML==5.1
+-requests==2.28.2
+-requests-oauthlib==1.3.1
+-sqlparse==0.3.1
+-urllib3==1.26.9
+-Werkzeug==2.1.2
++PyYAML==6.0.4
++requests==2.34.2
++requests-oauthlib==2.0.0
++sqlparse==0.6.1
++urllib3==2.8.0
++Werkzeug==3.1.9
+ whitenoise==6.2.0
+-zipp==3.8.0
++zipp==3.23.0
+ docker==7.1.0

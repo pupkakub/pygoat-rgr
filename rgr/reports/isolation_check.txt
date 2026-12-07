@@ -1,0 +1,10 @@
+$ docker network inspect rgr-pygoat_rgr_internal --format "Internal={{.Internal}}"
+Internal=true
+
+$ docker exec rgr-pygoat python -c "requests.get(<url>, timeout=5)"  # вихідні з’єднання з контейнера застосунку
+http://1.1.1.1 -> FAIL: ConnectionError
+https://example.com -> FAIL: ConnectionError
+http://internal-svc:8080/ -> 200
+
+$ docker inspect rgr-pygoat (mounts)
+Mounts=0 CapDrop=[ALL]

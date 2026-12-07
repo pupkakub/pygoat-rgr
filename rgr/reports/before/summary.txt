@@ -1,0 +1,61 @@
+=== Зведення: before ===
+Bandit: 44 знахідок  HIGH=4, LOW=27, MEDIUM=13
+   B105 hardcoded_password_string: 9
+   B404 blacklist: 4
+   B106 hardcoded_password_funcarg: 4
+   B113 request_without_timeout: 3
+   B110 try_except_pass: 2
+   B603 subprocess_without_shell_equals_true: 2
+   B506 yaml_load: 2
+   B324 hashlib: 2
+   B307 blacklist: 2
+   B602 subprocess_popen_with_shell_equals_true: 2
+   B406 blacklist: 2
+   B608 hardcoded_sql_expressions: 2
+   B311 blacklist: 2
+   B403 blacklist: 1
+   B409 blacklist: 1
+   B301 blacklist: 1
+   B317 blacklist: 1
+   B319 blacklist: 1
+   B104 hardcoded_bind_all_interfaces: 1
+Semgrep: 32 знахідок
+   django-no-csrf-token: 12
+   request-data-write: 4
+   subprocess-injection: 2
+   insecure-hash-algorithm-md5: 2
+   md5-used-as-password: 2
+   user-eval: 2
+   subprocess-shell-true: 2
+   avoid-insecure-deserialization: 2
+   jwt-python-hardcoded-secret: 1
+   dangerous-subprocess-use: 1
+   ssrf-injection-requests: 1
+   raw-html-format: 1
+pip-audit: 187 вразливостей у 15 пакетах
+   black==26.1.0: 3 -> fix: 26.10.1, 26.3.0, 26.3.1
+   certifi==2022.12.7: 3 -> fix: 2023.7.22, 2024.7.4, 2026.10.18
+   cryptography==39.0.1: 13 -> fix: 41.0.0, 41.0.3, 41.0.4, 41.0.6, 42.0.0, 42.0.2, 42.0.4, 43.0.1, 46.0.5, 46.0.6, 48.0.1, 49.0.0
+   django==4.2: 51 -> fix: 3.2.19, 3.2.20, 3.2.21, 3.2.22, 3.2.23, 3.2.24, 3.2.25, 4.2.14, 4.2.15, 4.2.16, 4.2.17, 4.2.18, 4.2.20, 4.2.21, 4.2.22, 4.2.24, 4.2.25, 4.2.26, 4.2.27, 4.2.28, 4.2.29, 4.2.30, 5.2.15, 5.2.16, 5.2.17
+   django-allauth==0.52.0: 3 -> fix: 65.13.0, 65.14.1
+   idna==3.4: 2 -> fix: 3.15, 3.7
+   oauthlib==3.2.2: 1 -> fix: 4.0.0
+   pillow==12.1.0: 61 -> fix: 12.1.1, 12.2.0, 12.3.0, 13.0.0
+   pyjwt==2.4.0: 14 -> fix: 2.12.0, 2.13.0, 2.14.0, 2.15.0
+   pyyaml==5.1: 3 -> fix: 5.2b1, 5.3.1, 5.4
+   requests==2.28.2: 4 -> fix: 2.31.0, 2.32.0, 2.32.4, 2.33.0
+   sqlparse==0.3.1: 8 -> fix: 0.4.4, 0.5.0, 0.5.4, 0.6.0
+   urllib3==1.26.9: 10 -> fix: 1.26.17, 1.26.18, 1.26.19, 2.5.0, 2.6.0, 2.6.3, 2.7.0, 2.8.0
+   werkzeug==2.1.2: 10 -> fix: 2.2.3, 2.3.8, 3.0.3, 3.0.6, 3.1.4, 3.1.5, 3.1.6, 3.1.9
+   zipp==3.8.0: 1 -> fix: 3.19.1
+Gitleaks: 10 знахідок
+   generic-api-key: /src/introduction/static/js/a9.js:18
+   jwt: /src/introduction/static/js/a9.js:18
+   jwt: /src/introduction/static/js/a7.js:4
+   generic-api-key: /src/introduction/static/js/a7.js:4
+   generic-api-key: /src/introduction/views.py:1105
+   generic-api-key: /src/introduction/views.py:1109
+   generic-api-key: /src/introduction/views.py:1548
+   generic-api-key: /src/introduction/views.py:1553
+   generic-api-key: /src/introduction/views.py:1558
+   generic-api-key: /src/introduction/views.py:1563

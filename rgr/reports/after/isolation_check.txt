@@ -1,0 +1,12 @@
+$ docker network inspect rgr-pygoat_rgr_internal --format "Internal={{.Internal}}"
+Internal=true
+
+$ docker exec rgr-pygoat id
+uid=10001(pygoat) gid=999(pygoat) groups=999(pygoat)
+
+$ docker exec rgr-pygoat python -c "requests.get(<url>, timeout=5)"
+http://1.1.1.1 -> FAIL: ConnectionError
+https://example.com -> FAIL: ConnectionError
+http://internal-svc:8080/ -> 200
+
+Mounts=0 CapDrop=[ALL] SecurityOpt=[no-new-privileges:true]

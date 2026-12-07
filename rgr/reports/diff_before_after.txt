@@ -1,0 +1,9 @@
+== Bandit: до=44 після=41 усунуто=3 нових=0
+   - усунуто: B104 pygoat/settings.py: ALLOWED_HOSTS = ["pygoat.herokuapp.com", "0.0.0.0", "127.0.0.1", "loca
+   - усунуто: B105 pygoat/settings.py: SECRET_KEY = "lr66%-a!$km5ed@n5ug!tya5bv!0(yqwa1tn!q%0%3m2nh%oml"
+   - усунуто: B113 introduction/views.py: response = requests.get(url)
+== Semgrep: до=32 після=30 усунуто=2 нових=0
+   - усунуто: jwt-python-hardcoded-secret introduction/mitre.py:cookie = jwt.encode(payload, "csrf_vulneribility", algorithm="HS256")
+   - усунуто: ssrf-injection-requests introduction/views.py:url = request.POST["url"]
+== pip-audit: до=187 після=0 усунуто=187 нових=0
+== Gitleaks: до=10 після=10 усунуто=0 нових=0

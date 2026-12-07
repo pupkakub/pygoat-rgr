@@ -1,0 +1,16 @@
+title = "RGR PyGoat gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Поза обсягом аудиту: окремі Flask-лаби, сторонні статичні бібліотеки, матеріали РГР, git-метадані"
+paths = [
+  '''(^|/)dockerized_labs/''',
+  '''(^|/)docs/''',
+  '''(^|/)Solutions/''',
+  '''(^|/)rgr/''',
+  '''(^|/)\.git/''',
+  '''(^|/)challenge/labs/''',
+  '''(.*?)\.(min\.js|min\.css|png|jpg|gif|svg|ico|woff2?|ttf)$''',
+]
